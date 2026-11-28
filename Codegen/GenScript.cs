@@ -164,6 +164,15 @@ internal static class GenScript
             default: throw Generator.NotImplemented(arg);
         }
     }
+    private static (LLVMValueRef Value, IEnumerable<LLVMValueRef> toFree) GetIntArg(string method, IntArgument arg, TargetsCode target)
+    {
+        switch (arg)
+        {
+            case ConstInt intArg: return (LLVMValueRef.CreateConst(intArg.Const), NoDispose());
+            case GetInt get: return GetIntValue(method, get, target);
+            default: throw Generator.NotImplemented(arg);
+        }
+    }
     private static (LLVMValueRef Value, IEnumerable<LLVMValueRef> toFree) GetFloatValue(string _1, GetDouble get, TargetsCode _2)
     {
         if (_currentScript is null)
@@ -198,6 +207,19 @@ internal static class GenScript
                 case GetDouble.SystemSources.Timer:
                     return (Builder.BuildCall2(Current.Libs.SensingTimer, [], "timer"), NoDispose());
             }
+        throw Generator.NotImplemented(get);
+    }
+
+    private static (LLVMValueRef Value, IEnumerable<LLVMValueRef> toFree) GetIntValue(string _1, GetInt get, TargetsCode _2)
+    {
+        if (get.FromSystem)
+        {
+            switch (get.SystemSource)
+            {
+                case GetInt.SystemSources.MouseX: return (Builder.BuildCall2(Current.Libs.SensingMouseX, []), NoDispose());
+                case GetInt.SystemSources.MouseY: return (Builder.BuildCall2(Current.Libs.SensingMouseY, []), NoDispose());
+            }
+        }
         throw Generator.NotImplemented(get);
     }
     
@@ -321,7 +343,7 @@ internal static class GenScript
     #region Looks
     private static void BuildSayBlock(TargetsCode target, Say say, string methodName)
     {
-        var text = GetStringArg(methodName, say.Text, target);
+        var text = GetStringArg(methodName, say.Text, target); // TODO: Say and Thing blocks round down numbers when put directly into them
         Builder.BuildCall2(Current.Libs.LooksSay, [target.Name, text.Value]);
         foreach (var @ref in text.toFree)
             Builder.BuildFree(@ref);
@@ -459,9 +481,16 @@ internal static class GenScript
         return (rez, [rez]);
     }
     
-    private static (LLVMValueRef Value, IEnumerable<LLVMValueRef> toFree) CastIntToString(string _1, IntArgument _2, TargetsCode _3) 
+    private static (LLVMValueRef Value, IEnumerable<LLVMValueRef> toFree) CastIntToString(string method, IntArgument arg, TargetsCode target) 
     {
-        throw new NotImplementedException("Not implemented");
+        var value = GetIntArg(method, arg, target);
+        
+        var rez = Builder.BuildCall2(Generator.Current.Libs.CastIntToString, [value.Value]);
+
+        foreach (var @ref in value.toFree)
+            Builder.BuildFree(@ref);
+        
+        return (rez, [rez]);
     }
     private static (LLVMValueRef Value, IEnumerable<LLVMValueRef> toFree) CastDoubleToString(string method, FloatArgument arg, TargetsCode target) 
     {

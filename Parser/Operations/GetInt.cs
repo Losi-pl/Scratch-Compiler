@@ -5,6 +5,9 @@ namespace ScratchCompiler.Parser.Operations;
 
 public class GetInt : IntArgument
 {
+    public const string ScratchMouseXCode = "sensing_mousex";
+    public const string ScratchMouseYCode = "sensing_mousey";
+    
     private OneOf<SystemSources, Variable> _source;
     
     public GetInt(SystemSources source) => _source = source;
@@ -31,5 +34,6 @@ public class GetInt : IntArgument
     public enum SystemSources : byte
     {
         CostumeNumber, BackgroundNumber,
+        MouseX, MouseY
     }
 }

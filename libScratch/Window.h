@@ -11,6 +11,9 @@ double __cdecl sensing_timer();
 void __cdecl sensing_reset_timer();
 double __cdecl global_timer();
 
+int __cdecl sensing_mouse_x();
+int __cdecl sensing_mouse_y();
+
 #ifdef __cplusplus
 }
 #endif

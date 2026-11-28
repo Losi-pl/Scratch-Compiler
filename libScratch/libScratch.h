@@ -30,12 +30,12 @@ __declspec(dllexport) std::list<void*>* __cdecl get_actors();
 __declspec(dllexport) unsigned int __cdecl actor_count();
 
 __declspec(dllexport) char* __cdecl cast_double_to_string(double value);
+__declspec(dllexport) char* __cdecl cast_int_to_string(int value);
 
 __declspec(dllexport) void __cdecl looks_say(const char* target, const char* text);
 __declspec(dllexport) void __cdecl looks_think(const char* target, const char* text);
 
 __declspec(dllexport) void __cdecl motion_goto_xy(Actor& actor, double x, double y);
-__declspec(dllexport) void __cdecl motion_goto_random(Actor& actor);
 __declspec(dllexport) void __cdecl motion_move_steps(Actor& actor, double steps);
 
 __declspec(dllexport) void __cdecl motion_begin_glide_to(const Actor& actor, double* args, double desX, double desY, double time);

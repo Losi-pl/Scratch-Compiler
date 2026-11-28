@@ -37,11 +37,6 @@ void motion_goto_xy(Actor& actor, double x, double y)
     actor.set_x(x);
     actor.set_y(y);
 }
-void motion_goto_random(Actor& actor)
-{
-    actor.set_x(random_int(-240, 240));
-    actor.set_y(random_int(-180, 180));
-}
 void motion_move_steps(Actor& actor, const double steps)
 {
     auto deltaX = std::sin((actor.direction / 180) * std::numbers::pi) * steps;
@@ -157,7 +152,7 @@ char* cast_double_to_string(const double value)
         if (buffer == nullptr) std::abort();
         while (true)
         {
-            auto [ptr, ec] = std::to_chars(buffer, &buffer[bufferSize], value, isScientific ? std::chars_format::scientific :std::chars_format::fixed);
+            auto [ptr, ec] = std::to_chars(buffer, &buffer[bufferSize], value, isScientific ? std::chars_format::scientific : std::chars_format::fixed);
             if (ec != std::errc())
             {
                 bufferSize *= 2;
@@ -171,6 +166,26 @@ char* cast_double_to_string(const double value)
         }
     }
 }
+
+char* cast_int_to_string(int value)
+{
+    char buffer[32];
+    auto [ptr, ec] = std::to_chars(buffer, &buffer[31], value);
+    if (ec != std::errc{})
+    {
+        int size = std::snprintf(buffer, 32, "%d", value) + 1;
+        auto rez = static_cast<char*>(malloc(size));
+        if(!rez) std::abort();
+        std::memcpy(rez, buffer, size);
+        return rez;
+    }
+    *ptr = '\0';
+    auto rez = static_cast<char*>(malloc(ptr - buffer + 1));
+    if(!rez) std::abort();
+    std::memcpy(rez, buffer, ptr - buffer + 1);
+    return rez;
+}
+
 void* get_iteration_next(std::list<void*>::iterator& iterator, std::list<void*>& list, bool removeLast)
 {
     if (iterator == list.end())

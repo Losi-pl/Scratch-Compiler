@@ -8,13 +8,13 @@ internal class LibraryParts
 
     #region System
 
+        public readonly LLVMTypeRef PointerType;
+        public readonly LLVMValueRef Nullptr;
+        public readonly LLVMAttributeRef HotAttribute;
         public readonly LLVMMethod Puts;
         public readonly LLVMMethod Malloc;
         public readonly LLVMMethod AlignedMalloc;
         public readonly LLVMMethod ExitApp;
-        public readonly LLVMTypeRef PointerType;
-        public readonly LLVMValueRef Nullptr;
-        public readonly LLVMAttributeRef HotAttribute;
         public readonly LLVMMethod RunApp;
         public readonly LLVMMethod InitWindow;
         public readonly LLVMMethod GlobalTimer;
@@ -28,6 +28,7 @@ internal class LibraryParts
         public readonly LLVMMethod ScratchInit;
         public readonly LLVMMethod CombineStrings3;
         public readonly LLVMMethod CastDoubleToString;
+        public readonly LLVMMethod CastIntToString;
 
         public readonly StructType ActorStruct;
         public readonly StructType ScriptHolder;
@@ -60,7 +61,6 @@ internal class LibraryParts
         
         public readonly LLVMMethod MotionMoveSteps;
         public readonly LLVMMethod MotionMoveToXY;
-        public readonly LLVMMethod MotionMoveToRandom;
         public readonly LLVMMethod MotionBeginGlideTo;
         public readonly LLVMMethod MotionGlideTo;
     
@@ -84,6 +84,8 @@ internal class LibraryParts
 
         public readonly LLVMMethod SensingTimer;
         public readonly LLVMMethod SensingResetTimer;
+        public readonly LLVMMethod SensingMouseX;
+        public readonly LLVMMethod SensingMouseY;
 
     #endregion
     
@@ -106,7 +108,8 @@ internal class LibraryParts
             ListHandler = StructType.CreateListHandler();
             ScriptEvents = StructType.Create(new[] {
                 PointerType,                            // Script update's
-                PointerType                             // Run OnStart's
+                PointerType,                            // Run OnStart's
+                PointerType                             // Run OnKey's
             }, false, "Scratch::Script::Events");
             ScriptHolder = StructType.Create(new[] {
                 Generator.Current.Context.Int32Type,    // uint script_point
@@ -142,7 +145,6 @@ internal class LibraryParts
             MotionSetY = LLVMMethod.CreateMethod(tools.Context.VoidType, "?set_y@Actor@@QEAAXN@Z", [ActorStruct.Pointer, tools.Context.DoubleType]);
             MotionPointInDirection = LLVMMethod.CreateMethod(tools.Context.VoidType, "?set_direction@Actor@@QEAAXN@Z", [ActorStruct.Pointer, tools.Context.DoubleType]);
             MotionMoveToXY = LLVMMethod.CreateMethod(tools.Context.VoidType, "motion_goto_xy", [ActorStruct.Pointer, tools.Context.DoubleType, tools.Context.DoubleType]);
-            MotionMoveToRandom = LLVMMethod.CreateMethod(tools.Context.VoidType, "motion_goto_random", [ActorStruct.Pointer]);
             MotionBeginGlideTo = LLVMMethod.CreateMethod(tools.Context.VoidType, "motion_begin_glide_to", [ActorStruct.Pointer, PointerType, tools.Context.DoubleType, tools.Context.DoubleType, tools.Context.DoubleType]);
             MotionGlideTo = LLVMMethod.CreateMethod(tools.Context.Int1Type, "motion_glide_to", [ActorStruct.Pointer, PointerType]);
             MotionMoveSteps = LLVMMethod.CreateMethod(tools.Context.VoidType, "motion_move_steps", [ActorStruct.Pointer, tools.Context.DoubleType]);
@@ -151,6 +153,8 @@ internal class LibraryParts
             OperatorJoin = LLVMMethod.CreateMethod(charPtr, "operator_join", [charPtr, charPtr]);
             SensingTimer  = LLVMMethod.CreateMethod(Generator.Current.Context.DoubleType, "sensing_timer", []);
             SensingResetTimer  = LLVMMethod.CreateMethod(Generator.Current.Context.DoubleType, "sensing_reset_timer", []);
+            SensingMouseX  = LLVMMethod.CreateMethod(Generator.Current.Context.Int32Type, "sensing_mouse_x", []);
+            SensingMouseY  = LLVMMethod.CreateMethod(Generator.Current.Context.Int32Type, "sensing_mouse_y", []);
             
             CreateCostumeStorage = LLVMMethod.CreateMethod(PointerType, "create_costume_storage", [tools.Context.Int32Type]);
             LoadCostumeFromData = LLVMMethod.CreateMethod(tools.Context.VoidType, "load_costume_data", [PointerType, tools.Context.Int32Type, PointerType, tools.Context.Int64Type, charPtr]);
@@ -161,6 +165,7 @@ internal class LibraryParts
             ScratchInit = LLVMMethod.CreateMethod(tools.Context.VoidType, "scratch_init", []);
             CombineStrings3 = LLVMMethod.CreateMethod(charPtr, "combineStrings_3", [charPtr, charPtr, charPtr]);
             CastDoubleToString = LLVMMethod.CreateMethod(charPtr, "cast_double_to_string", [Generator.Current.Context.DoubleType]);
+            CastIntToString = LLVMMethod.CreateMethod(charPtr, "cast_int_to_string", [Generator.Current.Context.Int32Type]);
         }
 
         HotAttribute = Generator.Current.Context.CreateEnumAttribute("hot", 0);

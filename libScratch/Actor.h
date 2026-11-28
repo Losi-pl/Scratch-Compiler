@@ -26,7 +26,7 @@ struct Actor
     void __cdecl set_y(double y);
     void __cdecl set_direction(double dir);
     
-    struct alignas(8) Costume   // NOLINT(clang-diagnostic-padded)
+    struct Costume   // NOLINT(clang-diagnostic-padded)
     {
         sf::Texture texture;
         sf::Sprite sprite;

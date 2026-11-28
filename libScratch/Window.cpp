@@ -169,3 +169,22 @@ void start_app()
         window.display();
     }
 }
+
+int sensing_mouse_x() 
+{
+    auto x = (Mouse::getPosition(window).x / 2) - 240;
+    if (x < -240)
+        return -240;
+    if (x > 240)
+        return 240;
+    return x;
+}
+int sensing_mouse_y() 
+{
+    auto y = ((Mouse::getPosition(window).y / 2) - 180) * -1;
+    if (y < -180)
+        return -180;
+    if (y > 180)
+        return 180;
+    return y;
+}

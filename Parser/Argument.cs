@@ -159,7 +159,7 @@ public abstract class FloatArgument : Argument
                 return new MathFunc(MathFunc.OperationMap[@operator], value);
             }
         }
-        return null;
+        return IntArgument.Parse(json, list);
     }
 }
 public abstract class IntArgument : FloatArgument
@@ -174,6 +174,8 @@ public abstract class IntArgument : FloatArgument
                 var rez = Argument.Parse(json, list);
                 return rez as IntArgument ?? throw new InvalidOperationException();
             }
+            case GetInt.ScratchMouseXCode: return new GetInt(GetInt.SystemSources.MouseX);
+            case GetInt.ScratchMouseYCode: return new GetInt(GetInt.SystemSources.MouseY);
         }
         return null;
     }
