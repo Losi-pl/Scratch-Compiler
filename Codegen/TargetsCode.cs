@@ -1,4 +1,5 @@
 ﻿using System.Collections.Immutable;
+using Humanizer;
 using LLVMSharp.Interop;
 using ScratchCompiler.Parser;
 using ScratchCompiler.Parser.Entries;
@@ -23,9 +24,7 @@ internal class TargetsCode
         (LLVMValueRef Body, LLVMValueRef Index) Backdrops)> 
     InstanceData;
     
-    public readonly LLVMMethod ConstructTarget;
-    public readonly LLVMMethod ScriptUpdate;
-    public readonly LLVMMethod RunOnStart;
+    public readonly LLVMMethod ConstructTarget, ScriptUpdate, RunOnStart, RunOnKey;
     
     public TargetsCode(Target target)
     {
@@ -35,6 +34,7 @@ internal class TargetsCode
         ConstructTarget = Module.CreateMethod(Tools.Context.VoidType, target is Actor ? $"Construct::Actor::{target.Name}" : "Construct::Stage" , []);
         ScriptUpdate = Module.CreateMethod(Tools.Context.VoidType, $"{target.Name}::Update", target is Actor ? [Tools.Libs.PointerType] : []);
         RunOnStart = Module.CreateMethod(Tools.Context.VoidType, $"{target.Name}::Run::OnStart", target is Actor ? [Tools.Libs.PointerType] : []);
+        RunOnKey = Module.CreateMethod(Tools.Context.VoidType, $"{target.Name}::Run::OnKey", target is Actor ? [Tools.Context.Int32Type, Tools.Libs.PointerType] : [Tools.Context.Int32Type]);
 
         if (target is Actor) 
         {
@@ -96,8 +96,9 @@ internal class TargetsCode
 
         {
             GenScriptsUpdate(ScriptUpdate);
-            GenStartForOnStart(RunOnStart);
-            var events = GenEventsStruct(ScriptUpdate, RunOnStart);
+            GenOnStart(RunOnStart);
+            GenOnKeyPress(RunOnKey);
+            var events = GenEventsStruct(ScriptUpdate, RunOnStart, RunOnKey);
             Events = new(ScriptUpdate, RunOnStart, events);
         }
 
@@ -256,44 +257,83 @@ internal class TargetsCode
             Tools.Builder.BuildRetVoid();                                                                                           // Return;
         }
     }
-    void GenStartForOnStart(LLVMMethod method)
+    void GenOnStart(LLVMMethod method)
     {
         var fun = method.Function;
         Tools.Builder.PositionAtEnd(fun.AppendBasicBlock("main"));
 
-        if (Target is Actor)
-        {
-            var scriptsPtr = Tools.Builder.BuildStructGEP2(Tools.Libs.ActorStruct, fun.GetParam(0), 4, "field:Scripts");
-            var scriptsVal = Tools.Builder.BuildLoad2(Tools.Libs.ScriptHolder.Pointer, scriptsPtr, "Scripts");
+        var scriptsPtr = Target is Actor ? Tools.Builder.BuildStructGEP2(Tools.Libs.ActorStruct, fun.GetParam(0), 4, "field: Scripts") : InstanceData.AsT1.Scripts.Body;
+        var scriptsVal = Tools.Builder.BuildLoad2(Tools.Libs.ScriptHolder.Pointer, scriptsPtr, "Scripts");
 
-            for (int i = 0; i < Scripts.Length; i++)
-                if (Scripts[i].Script.Entry is OnStart)
-                    Tools.Builder.BuildCall2(Tools.Libs.RunScript, [scriptsVal, LLVMValueRef.CreateConst((uint)i)]);
-        }
+        for (int i = 0; i < Scripts.Length; i++)
+            if (Scripts[i].Script.Entry is OnStart)
+                Tools.Builder.BuildCall2(Tools.Libs.RunScript, [scriptsVal, LLVMValueRef.CreateConst((uint)i)]);
         
         Tools.Builder.BuildRetVoid();
     }
-    LLVMValueRef GenEventsStruct(LLVMMethod update, LLVMMethod onStart)
+    void GenOnKeyPress(LLVMMethod method)
     {
-        unsafe
-        {
-            fixed (LLVMValueRef* fields = stackalloc LLVMValueRef[2])
-            {
-                fields[0] = update.Function;
-                fields[1] = onStart.Function;
-                        
-                var structVal = LLVM.ConstNamedStruct(Tools.Libs.ScriptEvents.Type, (LLVMOpaqueValue**)fields, 2);
-                using var name = new MarshaledString($"{Target.Name}::Events");
-                var global = LLVM.AddGlobal(Module, Tools.Libs.ScriptEvents.Type, name);
-                LLVM.SetInitializer(global, structVal);
-                        
-                LLVM.SetLinkage(global, LLVMLinkage.LLVMLinkerPrivateLinkage);           // private
-                LLVM.SetUnnamedAddr(global, (int)LLVMUnnamedAddr.LLVMGlobalUnnamedAddr); // unnamed_addr
-                LLVM.SetGlobalConstant(global, 1 /* true */);                   // constant
-                LLVM.SetAlignment(global, 8);                                      // align 8
+        var fun = method.Function;
+        fun.GetParam(0).Name = "key_scan";
+        if (Target is Actor)
+            fun.GetParam(1).Name = "actor";
 
-                return global;
-            }
+        if (Scripts.Count(s => s.Script.Entry is OnKeyPress) == 0)
+        {
+            Tools.Builder.PositionAtEnd(fun.AppendBasicBlock("empty"));
+            Tools.Builder.BuildRetVoid();
+            return;
         }
+        
+        var onKeys = Scripts.Select((s, i) => (s, i)).Where(s => s.s.Script.Entry is OnKeyPress).GroupBy(s => (s.s.Script.Entry as OnKeyPress)!.Key).ToDictionary(k => k.Key, v=> v);
+        Tools.Builder.PositionAtEnd(fun.AppendBasicBlock("entry"));
+        var scriptsPtr = Target is Actor ? Tools.Builder.BuildStructGEP2(Tools.Libs.ActorStruct, fun.GetParam(1), 4, "field: Scripts") : InstanceData.AsT1.Scripts.Body;
+        var scriptsVal = Tools.Builder.BuildLoad2(Tools.Libs.ScriptHolder.Pointer, scriptsPtr, "Scripts");
+        if (onKeys.Remove(KeyOption.Any, out var scripts))
+            foreach (var script in scripts)
+                Tools.Builder.BuildCall2(Tools.Libs.RunScript, [scriptsVal, LLVMValueRef.CreateConst((uint)script.i)]);
+        var blocks = onKeys.ToDictionary(k => k.Key, k => fun.AppendBasicBlock($"key_{k.Key.Humanize(LetterCasing.LowerCase).Replace(' ', '_')}"));
+        var nothing = fun.AppendBasicBlock("nothing");
+
+        var @switch = Tools.Builder.BuildSwitch(fun.GetParam(0), nothing, (uint)blocks.Count);
+        foreach (var block in blocks)
+            @switch.AddCase(LLVMValueRef.CreateConst(ToScan(block.Key)), block.Value);
+        
+        Tools.Builder.PositionAtEnd(nothing);
+        Tools.Builder.BuildRetVoid();
+
+        foreach (var block in blocks)
+        {
+            Tools.Builder.PositionAtEnd(block.Value);
+            foreach (var script in onKeys[block.Key])
+                Tools.Builder.BuildCall2(Tools.Libs.RunScript, [scriptsVal, LLVMValueRef.CreateConst((uint)script.i)]);
+            Tools.Builder.BuildRetVoid();
+        }
+
+        uint ToScan(KeyOption key)
+        {
+            return key switch
+            {
+                KeyOption.Num0 => 35u,
+                KeyOption.Space => 40u,
+                KeyOption.UpArrow => 89u,
+                KeyOption.DownArrow => 88u,
+                KeyOption.LeftArrow => 87u,
+                KeyOption.RightArrow => 86u,
+                >= KeyOption.A and <= KeyOption.Z => (uint)key - (uint)KeyOption.A,
+                >= KeyOption.Num1 and <= KeyOption.Num9 => (uint)key - (uint)KeyOption.Num1 + 26,
+                _ => unchecked((uint)-1),
+            };
+        }
+    }
+    LLVMValueRef GenEventsStruct(LLVMMethod update, LLVMMethod onStart, LLVMMethod onKey)
+    {
+        var global = Module.AddGlobal(Tools.Libs.ScriptEvents, $"{Target.Name}::Events");
+        global.Initializer = LLVMValueRef.CreateConstNamedStruct(Tools.Libs.ScriptEvents, [update.Function, onStart.Function, onKey.Function]);
+        global.Linkage = LLVMLinkage.LLVMLinkerPrivateLinkage;         // private
+        global.UnnamedAddress = LLVMUnnamedAddr.LLVMGlobalUnnamedAddr; // unnamed_addr
+        global.IsGlobalConstant = true;                                // constant
+        global.Alignment = 8;                                          // align 8
+        return global;
     }
 }

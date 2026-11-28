@@ -113,6 +113,15 @@ namespace
             reinterpret_cast<void(__cdecl*)(Actor*)>(actor.events->OnStart)(&actor);
         }
     }
+    void execute_onKey_scripts(Keyboard::Scancode scancode)
+    {
+        reinterpret_cast<void(__cdecl*)(int)>(stage_events->OnKeyPress)(static_cast<int>(scancode));
+        for (const auto ptr : *get_actors())
+        {
+            auto& actor = *static_cast<Actor*>(ptr);
+            reinterpret_cast<void(__cdecl*)(int, Actor*)>(actor.events->OnKeyPress)(static_cast<int>(scancode), &actor);
+        }
+    }
 }
 
 void create_window(const char* title)
@@ -144,6 +153,8 @@ void start_app()
         {
             if (event->is<Event::Closed>())
                 window.close();
+            if (const auto key_press = event->getIf<Event::KeyPressed>())
+                execute_onKey_scripts(key_press->scancode);
         }
         
         window.clear(Color::White);

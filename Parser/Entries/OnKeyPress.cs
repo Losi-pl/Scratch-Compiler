@@ -6,11 +6,11 @@ public class OnKeyPress : CodeEntry
 {
     public const string ScratchCode = "event_whenkeypressed";
 
-    private KeyOption _key;
-    
-    internal OnKeyPress(KeyOption key) => _key = key;
-    
-    public override string ToString() => $"When {{{_key.Humanize(LetterCasing.Title)}}} is pressed:";
+    internal OnKeyPress(KeyOption key) => Key = key;
+
+    public KeyOption Key { get; }
+
+    public override string ToString() => $"When {{{Key.Humanize(LetterCasing.Title)}}} is pressed:";
 }
 
 public enum KeyOption: byte
