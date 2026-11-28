@@ -21,7 +21,7 @@ __declspec(dllexport) void __cdecl scratch_init();
 
 __declspec(dllexport) char* __cdecl combineStrings_3(const char* left, const char* center, const char* right);
 __declspec(dllexport) double __cdecl random_double(double min, double max);
-__declspec(dllexport) double __cdecl random_int(int min, int max);
+__declspec(dllexport) int __cdecl random_int(int min, int max);
 
 __declspec(dllexport) void __cdecl register_new_actor(Actor* actor);
 __declspec(dllexport) void* __cdecl get_iteration_next(std::list<void*>::iterator& iterator, std::list<void*>& list, bool removeLast);

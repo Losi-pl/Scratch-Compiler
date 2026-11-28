@@ -22,7 +22,7 @@ extern "C" {
 namespace
 {
     std::list<void*> actors;  // NOLINT(bugprone-throwing-static-initialization, misc-use-anonymous-namespace)
-    std::mt19937_64 random_engine{std::random_device{}()};  // NOLINT(bugprone-throwing-static-initialization)
+    std::mt19937_64& random_engine() { static std::mt19937_64 random_engine{std::random_device{}()}; return random_engine; }
     std::uniform_real_distribution dist_double;
     std::uniform_int_distribution dist_int;
 }
@@ -72,16 +72,18 @@ bool motion_glide_to(Actor& actor, const double* args)
     }
 }
 
+
+
 double random_double(const double min, const double max) {
     dist_double.param(std::uniform_real_distribution<>::param_type(min, max));
-    return dist_double(random_engine);
+    return dist_double(random_engine());
 }
-double random_int(const int min, const int max) {
+int random_int(const int min, const int max) {
     dist_int.param(std::uniform_int_distribution<>::param_type(min, max));
-    return dist_int(random_engine);
+    return dist_int(random_engine());
 }
 std::list<void*>* get_actors() { return &actors; }
-void scratch_init() { actors = std::list<void*>(); }
+void scratch_init() { actors = std::list<void*>(); random_engine(); }
 void register_new_actor(Actor* actor) { actors.push_back(actor); }
 std::list<void*>::iterator begin_actor_iteration() { return actors.begin(); }
 unsigned int actor_count() { return static_cast<unsigned int>(actors.size()); }
