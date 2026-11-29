@@ -123,6 +123,32 @@ internal static class Helpers
             return new(ft, f, returnType, arguments, false);
         }
     }
+
+    private static readonly Lazy<LLVMMethod> LifetimeStart = new(() => { unsafe
+    {
+        using var mName = new MarshaledString("llvm.lifetime.start");
+        var id = LLVM.LookupIntrinsicID(mName.Value, (nuint)mName.Length);
+        var args = new[] { Generator.Current.Libs.PointerType };
+        var fun = Generator.Current.Module.GetIntrinsicDeclaration(id, args);
+        return new(fun, fun.GlobalValueType, Generator.Current.Context.VoidType, args, false);
+    }});
+    
+    private static readonly Lazy<LLVMMethod> LifetimeEnd = new(() => { unsafe
+    {
+        using var mName = new MarshaledString("llvm.lifetime.end");
+        var id = LLVM.LookupIntrinsicID(mName.Value, (nuint)mName.Length);
+        var args = new[] { Generator.Current.Libs.PointerType };
+        var fun = Generator.Current.Module.GetIntrinsicDeclaration(id, args);
+        return new(fun, fun.GlobalValueType, Generator.Current.Context.VoidType, args, false);
+    }});
+    
+    extension(LLVMBuilderRef builder)
+    {
+        // ReSharper disable UnusedMethodReturnValue.Global, InconsistentNaming
+        public LLVMValueRef BuildLifetimeStart(LLVMValueRef ptr, string name = "") => builder.BuildCall2(LifetimeStart.Value, [ptr], name);
+        public LLVMValueRef BuildLifetimeEnd(LLVMValueRef ptr, string name = "") => builder.BuildCall2(LifetimeEnd.Value, [ptr], name);
+        // ReSharper restore UnusedMethodReturnValue.Global, InconsistentNaming
+    }
     
     public static void BuildPrintLine(this LLVMBuilderRef builder, CharPointer text, string name = "") =>
         builder.BuildCall2(Generator.Current.Libs.Puts, [text], name);
