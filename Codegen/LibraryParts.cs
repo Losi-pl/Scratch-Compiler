@@ -86,6 +86,7 @@ internal class LibraryParts
         public readonly LLVMMethod SensingResetTimer;
         public readonly LLVMMethod SensingMouseX;
         public readonly LLVMMethod SensingMouseY;
+        public readonly LLVMMethod SensingMouse;
 
     #endregion
     
@@ -101,6 +102,7 @@ internal class LibraryParts
         InitWindow = LLVMMethod.CreateMethod(Generator.Current.Context.VoidType, "create_window", [PointerType]);
         RandomDouble = LLVMMethod.CreateMethod(Generator.Current.Context.DoubleType, "random_double", [Generator.Current.Context.DoubleType, Generator.Current.Context.DoubleType]);
         RandomInt = LLVMMethod.CreateMethod(Generator.Current.Context.Int32Type, "random_int", [Generator.Current.Context.Int32Type, Generator.Current.Context.Int32Type]);
+        SensingMouse = LLVMMethod.CreateMethod(Generator.Current.Context.VoidType, "mouse_position", [PointerType]);
         
         var charPtr = LLVMTypeRef.CreatePointer(tools.Context.Int8Type, 0);
         

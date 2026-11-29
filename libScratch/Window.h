@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include <SFML/System/Vector2.hpp>
 
 #ifdef __cplusplus
 extern "C" {
@@ -13,6 +14,8 @@ double __cdecl global_timer();
 
 int __cdecl sensing_mouse_x();
 int __cdecl sensing_mouse_y();
+
+void __cdecl mouse_position(sf::Vector2<int>&);
 
 #ifdef __cplusplus
 }

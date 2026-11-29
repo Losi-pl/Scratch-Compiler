@@ -1,6 +1,7 @@
 ﻿#include "pch.h"
 #include "Window.h"
 
+#include <algorithm>
 #include <iostream>
 #include <SFML/Graphics.hpp>
 #include <lunasvg.h>
@@ -139,7 +140,7 @@ void start_app()
 {
     CircleShape shape(10.f);
     shape.setFillColor(Color::Blue);
-    shape.setOrigin({5.f, 5.f});
+    shape.setOrigin({10.f, 10.f});
     
     execute_onStart_scripts();
     
@@ -198,4 +199,12 @@ int sensing_mouse_y()
     if (y > 180)
         return 180;
     return y;
+}
+
+void mouse_position(Vector2<int>& position)
+{
+    position.x = (Mouse::getPosition(window).x / 2) - 240;
+    position.x = std::min(std::max(-240, position.x), 240);
+    position.y = ((Mouse::getPosition(window).y / 2) - 180) * -1;
+    position.y = std::min(std::max(-180, position.y), 180);
 }

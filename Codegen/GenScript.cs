@@ -8,6 +8,8 @@ using ScratchCompiler.Parser.Functions.Looks;
 using ScratchCompiler.Parser.Functions.Motion;
 using ScratchCompiler.Parser.Functions.Sensing;
 using ScratchCompiler.Parser.Operations;
+using Argument = ScratchCompiler.Parser.Argument;
+using Function = ScratchCompiler.Parser.Function;
 
 namespace ScratchCompiler.Codegen;
 
@@ -256,6 +258,22 @@ internal static class GenScript
                 foreach (var @ref in time.toFree)
                     Builder.BuildFree(@ref);
             } break;
+            case { IsT0: true, AsT0: MoveTo.RelativePosition.Mouse }:
+            {
+                var vector = Builder.BuildArrayAllocaFirst(Current.Context.Int32Type, LLVMValueRef.CreateConst(2u), "vector<2, int>");
+                
+                Builder.BuildLifetimeStart(vector);
+                Builder.BuildCall2(Current.Libs.SensingMouse, [vector]);
+                var fieldX = Builder.BuildGEP2(Current.Context.Int32Type, vector, [LLVMValueRef.CreateConst(0u)]);
+                var intX = Builder.BuildLoad2(Current.Context.Int32Type, fieldX, "(int)x");
+                var fieldY = Builder.BuildGEP2(Current.Context.Int32Type, vector, [LLVMValueRef.CreateConst(1u)]);
+                var intY = Builder.BuildLoad2(Current.Context.Int32Type, fieldY, "(int)y");
+                Builder.BuildLifetimeEnd(vector);
+                
+                var x = Builder.BuildSIToFP(intX, Current.Context.DoubleType);
+                var y = Builder.BuildSIToFP(intY, Current.Context.DoubleType);
+                Builder.BuildCall2(Current.Libs.MotionBeginGlideTo, [_currentScript!.Function.GetParam(0), GetFieldInStack(_glideArg.Value), x, y, time.Value]);
+            } break;
             case { IsT2: true, AsT2: var actor }:
             {
                 var aPtr = Current.Targets[actor].InstanceData.AsT0;
@@ -306,6 +324,22 @@ internal static class GenScript
                 var rY = Builder.BuildCall2(Current.Libs.RandomInt, [LLVMValueRef.CreateConst(-180), LLVMValueRef.CreateConst(180)], "r1");
                 var y = Builder.BuildSIToFP(rY, Current.Context.DoubleType);
                 
+                Builder.BuildCall2(Current.Libs.MotionMoveToXY, [_currentScript!.Function.GetParam(0), x, y]);
+            } return;
+            case { IsT0: true, AsT0: MoveTo.RelativePosition.Mouse }:
+            {
+                var vector = Builder.BuildArrayAllocaFirst(Current.Context.Int32Type, LLVMValueRef.CreateConst(2u), "vector<2, int>");
+                
+                Builder.BuildLifetimeStart(vector);
+                Builder.BuildCall2(Current.Libs.SensingMouse, [vector]);
+                var fieldX = Builder.BuildGEP2(Current.Context.Int32Type, vector, [LLVMValueRef.CreateConst(0u)]);
+                var intX = Builder.BuildLoad2(Current.Context.Int32Type, fieldX, "(int)x");
+                var fieldY = Builder.BuildGEP2(Current.Context.Int32Type, vector, [LLVMValueRef.CreateConst(1u)]);
+                var intY = Builder.BuildLoad2(Current.Context.Int32Type, fieldY, "(int)y");
+                Builder.BuildLifetimeEnd(vector);
+                
+                var x = Builder.BuildSIToFP(intX, Current.Context.DoubleType);
+                var y = Builder.BuildSIToFP(intY, Current.Context.DoubleType);
                 Builder.BuildCall2(Current.Libs.MotionMoveToXY, [_currentScript!.Function.GetParam(0), x, y]);
             } return;
             case { IsT2: true, AsT2: var actor }:
