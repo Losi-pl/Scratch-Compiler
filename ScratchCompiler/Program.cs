@@ -115,10 +115,10 @@ if(displayStage is DisplayStage.LLVM)
     code.Dump();
 
 outPath ??= Path.ChangeExtension(projectPath, ".exe");
-code.Compile(outPath);
+var success = code.Compile(outPath);
 
 Console.WriteLine();
-if (runAfter)
+if (runAfter && success)
 {
     using var result = System.Diagnostics.Process.Start(outPath);
     result.WaitForExit();

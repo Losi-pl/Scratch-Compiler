@@ -15,7 +15,7 @@ public class CodeSet
         _targets = targets;
     }
     
-    public void Compile(string path)
+    public bool Compile(string path)
     {
         var triple = LLVMTargetRef.DefaultTriple;
         
@@ -75,6 +75,7 @@ public class CodeSet
         linkProcess.WaitForExit();
         
         Directory.Delete(tempFolder, true);
+        return linkProcess.ExitCode == 0;
     }
 
     public void Dump()
