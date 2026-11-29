@@ -147,6 +147,81 @@ internal static class Helpers
         // ReSharper disable UnusedMethodReturnValue.Global, InconsistentNaming
         public LLVMValueRef BuildLifetimeStart(LLVMValueRef ptr, string name = "") => builder.BuildCall2(LifetimeStart.Value, [ptr], name);
         public LLVMValueRef BuildLifetimeEnd(LLVMValueRef ptr, string name = "") => builder.BuildCall2(LifetimeEnd.Value, [ptr], name);
+
+        public LLVMValueRef BuildArrayAllocaFirst(LLVMTypeRef Ty, LLVMValueRef Val, string Name = "") 
+        {
+            var marker = (block: builder.InsertBlock, pointer: builder.BuildRetVoid());
+            if (marker.pointer == marker.block.FirstInstruction)
+            {
+                var alloca = builder.BuildArrayAlloca(Ty, Val, Name);
+                unsafe { LLVM.InstructionEraseFromParent(marker.pointer); }
+                return alloca;
+            }
+            else
+            {
+                var beginning = marker.block.FirstInstruction;
+                if(beginning.IsAAllocaInst != null)
+                    while (beginning.NextInstruction != null && beginning.NextInstruction.IsAAllocaInst != null)
+                    {
+                        beginning = beginning.NextInstruction;
+                        if (beginning.NextInstruction == marker.pointer)
+                            break;
+                    }
+                        
+                builder.Position(marker.block, beginning.NextInstruction);
+                var alloca = builder.BuildArrayAlloca(Ty, Val, Name);
+                
+                if (marker.pointer == marker.block.LastInstruction) 
+                {         
+                    unsafe { LLVM.InstructionEraseFromParent(marker.pointer); }
+                    builder.PositionAtEnd(marker.block);
+                }
+                else 
+                {
+                    builder.PositionBefore(marker.pointer.NextInstruction);
+                    unsafe { LLVM.InstructionEraseFromParent(marker.pointer); }
+                }
+
+                return alloca;
+            }
+        }
+        public LLVMValueRef BuildAllocaFirst(LLVMTypeRef Ty, string Name = "") 
+        {
+            var marker = (block: builder.InsertBlock, pointer: builder.BuildRetVoid());
+            if (marker.pointer == marker.block.FirstInstruction)
+            {
+                var alloca = builder.BuildAlloca(Ty, Name);
+                unsafe { LLVM.InstructionEraseFromParent(marker.pointer); }
+                return alloca;
+            }
+            else
+            {
+                var beginning = marker.block.FirstInstruction;
+                if (beginning.IsAAllocaInst != null)
+                    while (beginning.NextInstruction != null && beginning.NextInstruction.IsAAllocaInst != null)
+                    {
+                        beginning = beginning.NextInstruction;
+                        if (beginning.NextInstruction == marker.pointer)
+                            break;
+                    }
+
+                builder.Position(marker.block, beginning.NextInstruction);
+                var alloca = builder.BuildAlloca(Ty, Name);
+
+                if (marker.pointer == marker.block.LastInstruction)
+                {
+                    unsafe { LLVM.InstructionEraseFromParent(marker.pointer); }
+                    builder.PositionAtEnd(marker.block);
+                }
+                else
+                {
+                    builder.PositionBefore(marker.pointer.NextInstruction);
+                    unsafe { LLVM.InstructionEraseFromParent(marker.pointer); }
+                }
+
+                return alloca;
+            }
+        }
         // ReSharper restore UnusedMethodReturnValue.Global, InconsistentNaming
     }
     
