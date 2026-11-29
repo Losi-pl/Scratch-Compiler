@@ -148,6 +148,7 @@ internal static class Helpers
         public LLVMValueRef BuildLifetimeStart(LLVMValueRef ptr, string name = "") => builder.BuildCall2(LifetimeStart.Value, [ptr], name);
         public LLVMValueRef BuildLifetimeEnd(LLVMValueRef ptr, string name = "") => builder.BuildCall2(LifetimeEnd.Value, [ptr], name);
 
+        public LLVMValueRef BuildArrayAllocaFirst(LLVMTypeRef Ty, uint Count, string Name = "") => BuildArrayAllocaFirst(builder, Ty, LLVMValueRef.CreateConst(Count), Name);
         public LLVMValueRef BuildArrayAllocaFirst(LLVMTypeRef Ty, LLVMValueRef Val, string Name = "") 
         {
             var marker = (block: builder.InsertBlock, pointer: builder.BuildRetVoid());

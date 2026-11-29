@@ -118,6 +118,7 @@ internal static class GenScript
                 case GlideTo glide: BuildGlideToBlock(target, glide, methodName); return;
                 case Rotate rotate: BuildRotateBlock(target, rotate, methodName); return;
                 case MoveBySteps steps: BuildMoveStepsBlock(target, steps, methodName); return;
+                case PointTowards point: BuildPointTowards(target, point, methodName); return;
             #endregion
             #region Looks
                 case Say say: BuildSayBlock(target, say, methodName); return;
@@ -260,7 +261,7 @@ internal static class GenScript
             } break;
             case { IsT0: true, AsT0: MoveTo.RelativePosition.Mouse }:
             {
-                var vector = Builder.BuildArrayAllocaFirst(Current.Context.Int32Type, LLVMValueRef.CreateConst(2u), "vector<2, int>");
+                var vector = Builder.BuildArrayAllocaFirst(Current.Context.Int32Type, 2u, "vector<2, int>");
                 
                 Builder.BuildLifetimeStart(vector);
                 Builder.BuildCall2(Current.Libs.SensingMouse, [vector]);
@@ -328,7 +329,7 @@ internal static class GenScript
             } return;
             case { IsT0: true, AsT0: MoveTo.RelativePosition.Mouse }:
             {
-                var vector = Builder.BuildArrayAllocaFirst(Current.Context.Int32Type, LLVMValueRef.CreateConst(2u), "vector<2, int>");
+                var vector = Builder.BuildArrayAllocaFirst(Current.Context.Int32Type, 2u, "vector<2, int>");
                 
                 Builder.BuildLifetimeStart(vector);
                 Builder.BuildCall2(Current.Libs.SensingMouse, [vector]);
@@ -364,7 +365,40 @@ internal static class GenScript
             Builder.BuildFree(@ref);
         Builder.BuildCall2(Current.Libs.MotionPointInDirection, [_currentScript.Function.GetParam(0), altered]);
     }
+    private static void BuildPointTowards(TargetsCode target, PointTowards point, string methodName)
+    {
+        switch (point.Direction)
+        {
+            case { IsT0: true, AsT0: PointTowards.Target.Mouse }:
+            {
+                var vector = Builder.BuildArrayAllocaFirst(Current.Context.Int32Type, 2u, "vector<2, int>");
+                
+                Builder.BuildLifetimeStart(vector);
+                Builder.BuildCall2(Current.Libs.SensingMouse, [vector]);
+                var fieldX = Builder.BuildGEP2(Current.Context.Int32Type, vector, [LLVMValueRef.CreateConst(0u)]);
+                var intX = Builder.BuildLoad2(Current.Context.Int32Type, fieldX, "(int)x");
+                var fieldY = Builder.BuildGEP2(Current.Context.Int32Type, vector, [LLVMValueRef.CreateConst(1u)]);
+                var intY = Builder.BuildLoad2(Current.Context.Int32Type, fieldY, "(int)y");
+                Builder.BuildLifetimeEnd(vector);
+                
+                var x = Builder.BuildSIToFP(intX, Current.Context.DoubleType);
+                var y = Builder.BuildSIToFP(intY, Current.Context.DoubleType);
 
+                Builder.BuildCall2(Current.Libs.MotionPointTowards, [_currentScript!.Function.GetParam(0), x, y]);
+            } return;
+            case { IsT1: true, AsT1: var actor }:
+            {
+                var @ref = Current.Targets[actor].InstanceData.AsT0;
+                var fieldX = Builder.BuildStructGEP2(Current.Libs.ActorStruct, @ref, 1, "field:X");
+                var fieldY = Builder.BuildStructGEP2(Current.Libs.ActorStruct, @ref, 2, "field:Y");
+                var x = Builder.BuildLoad2(Current.Context.DoubleType, fieldX, "x");
+                var y = Builder.BuildLoad2(Current.Context.DoubleType, fieldY, "y");
+                Builder.BuildCall2(Current.Libs.MotionPointTowards, [_currentScript!.Function.GetParam(0), x, y]);
+            } return;
+        }
+
+        throw Generator.NotImplemented(point);
+    }
     private static void BuildMoveStepsBlock(TargetsCode target, MoveBySteps steps, string methodName)
     {
         var count = GetFloatArg(methodName, steps.Steps, target);
@@ -428,10 +462,7 @@ internal static class GenScript
     #endregion
 
     #region Sensing
-    private static void BuildResetTimerBlock(TargetsCode _1, ResetTimer _2, string _3)
-    {
-        Builder.BuildCall2(Current.Libs.SensingResetTimer, []);
-    }
+    private static void BuildResetTimerBlock(TargetsCode _1, ResetTimer _2, string _3) => Builder.BuildCall2(Current.Libs.SensingResetTimer, []);
     #endregion
 
     #region Variables
@@ -450,6 +481,7 @@ internal static class GenScript
             Builder.BuildFree(@ref);
     }
     #endregion
+    
     private static (LLVMValueRef Value, IEnumerable<LLVMValueRef> toFree) BuildAddOperator(TargetsCode target, AddOperator add, string methodName)
     {
         var valA = GetFloatArg(methodName, add.A, target);

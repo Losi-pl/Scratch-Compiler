@@ -58,6 +58,7 @@ internal class LibraryParts
         public readonly LLVMMethod MotionSetX;
         public readonly LLVMMethod MotionSetY;
         public readonly LLVMMethod MotionPointInDirection;
+        public readonly LLVMMethod MotionPointTowards;
         
         public readonly LLVMMethod MotionMoveSteps;
         public readonly LLVMMethod MotionMoveToXY;
@@ -146,6 +147,7 @@ internal class LibraryParts
             MotionSetX = LLVMMethod.CreateMethod(tools.Context.VoidType, "?set_x@Actor@@QEAAXN@Z", [ActorStruct.Pointer, tools.Context.DoubleType]);
             MotionSetY = LLVMMethod.CreateMethod(tools.Context.VoidType, "?set_y@Actor@@QEAAXN@Z", [ActorStruct.Pointer, tools.Context.DoubleType]);
             MotionPointInDirection = LLVMMethod.CreateMethod(tools.Context.VoidType, "?set_direction@Actor@@QEAAXN@Z", [ActorStruct.Pointer, tools.Context.DoubleType]);
+            MotionPointTowards = LLVMMethod.CreateMethod(tools.Context.VoidType, "motion_point_towards", [ActorStruct.Pointer, tools.Context.DoubleType, tools.Context.DoubleType]);
             MotionMoveToXY = LLVMMethod.CreateMethod(tools.Context.VoidType, "motion_goto_xy", [ActorStruct.Pointer, tools.Context.DoubleType, tools.Context.DoubleType]);
             MotionBeginGlideTo = LLVMMethod.CreateMethod(tools.Context.VoidType, "motion_begin_glide_to", [ActorStruct.Pointer, PointerType, tools.Context.DoubleType, tools.Context.DoubleType, tools.Context.DoubleType]);
             MotionGlideTo = LLVMMethod.CreateMethod(tools.Context.Int1Type, "motion_glide_to", [ActorStruct.Pointer, PointerType]);

@@ -44,7 +44,40 @@ void motion_move_steps(Actor& actor, const double steps)
     actor.set_x(actor.x + deltaX);
     actor.set_y(actor.y + deltaY);
 }
-
+void motion_point_towards(Actor& actor, const double x, const double y)
+{
+    if (std::abs(actor.x - x) < std::numeric_limits<double>::epsilon() && std::abs(actor.y - y) < std::numeric_limits<double>::epsilon())
+        return;
+    
+    if (actor.x == x)  // NOLINT(clang-diagnostic-float-equal)
+    {
+        if(actor.y < y)
+            actor.set_direction(0);
+        if (actor.y > y)
+            actor.set_direction(180);
+        return;
+    }
+    if (actor.y == y)  // NOLINT(clang-diagnostic-float-equal)
+    {
+        if(actor.x < x)
+            actor.set_direction(90);
+        if (actor.x > x)
+            actor.set_direction(-90);
+    }
+    
+    auto deltaX = std::abs(actor.x - x);
+    auto deltaY = std::abs(actor.y - y);
+    auto rad = std::atan2(deltaX, deltaY);
+    auto deg = rad * (180.0 / std::numbers::pi);
+    if (actor.x < x && actor.y < y)
+        actor.set_direction(deg);
+    else if (actor.x < x && actor.y > y)
+        actor.set_direction(180 - deg);
+    else if (actor.x > x && actor.y < y)
+        actor.set_direction(-deg);
+    else if (actor.x > x && actor.y > y) 
+        actor.set_direction(deg - 180);
+}
 void motion_begin_glide_to(const Actor& actor, double* args, double desX, double desY, double time)
 {
     args[0] = actor.x;
@@ -71,7 +104,6 @@ bool motion_glide_to(Actor& actor, const double* args)
         return false;
     }
 }
-
 
 
 double random_double(const double min, const double max) {
