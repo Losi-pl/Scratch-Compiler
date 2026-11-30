@@ -29,6 +29,14 @@ public class ChangeVariable : Function
     private readonly OneOf<SysVariables, Variable> _destination;
     private readonly Argument _value;
     
+    public Argument Value => _value;
+
+    public bool IsSystemVar => _destination.IsT0;
+    public bool IsCustomVar => _destination.IsT1;
+
+    public SysVariables AsSystem => _destination.AsT0;
+    public Variable AsCustom => _destination.AsT1;
+    
     private ChangeVariable(Variable destination, Argument value) => (_destination, _value) = (destination, value);
     private ChangeVariable(SysVariables destination, Argument value) => (_destination, _value) = (destination, value);
 

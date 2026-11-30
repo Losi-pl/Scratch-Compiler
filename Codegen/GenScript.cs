@@ -136,6 +136,10 @@ internal static class GenScript
                 case SetVariable.SysVariables.XPosition: case SetVariable.SysVariables.YPosition: 
                     BuildSetXorY(target, val, isX: sys == SetVariable.SysVariables.XPosition, methodName); return;
             } break;
+            case ChangeVariable { IsSystemVar: true, AsSystem: var sys, Value: var val }: switch(sys) {
+                case SetVariable.SysVariables.XPosition: case SetVariable.SysVariables.YPosition:
+                    BuildChangeXorY(target, val, isX: sys == SetVariable.SysVariables.XPosition, methodName); return;
+            } break;
             #endregion
         }
         throw Generator.NotImplemented(function);
@@ -365,7 +369,7 @@ internal static class GenScript
             Builder.BuildFree(@ref);
         Builder.BuildCall2(Current.Libs.MotionPointInDirection, [_currentScript.Function.GetParam(0), altered]);
     }
-    private static void BuildPointTowards(TargetsCode target, PointTowards point, string methodName)
+    private static void BuildPointTowards(TargetsCode _1, PointTowards point, string _2)
     {
         switch (point.Direction)
         {
@@ -479,6 +483,14 @@ internal static class GenScript
         Builder.BuildCall2(isX ? Current.Libs.MotionSetX : Current.Libs.MotionSetY, [_currentScript!.Function.GetParam(0), val.Value]);
         foreach (var @ref in val.toFree)
             Builder.BuildFree(@ref);
+    }
+    private static void BuildChangeXorY(TargetsCode target, Argument value, bool isX, string methodName)
+    {
+        var val = GetFloatArg(methodName, value, target);
+        var startField = Builder.BuildStructGEP2(Current.Libs.ActorStruct, _currentScript!.Function.GetParam(0), isX ? 1u : 2u);
+        var start = Builder.BuildLoad2(Current.Context.DoubleType, startField, isX ? "x" : "y");
+        var added = Builder.BuildFAdd(start, val.Value, $"changed_{(isX ? 'x' : 'y')}");
+        Builder.BuildCall2(isX ? Current.Libs.MotionSetX : Current.Libs.MotionSetY, [_currentScript.Function.GetParam(0), added]);
     }
     #endregion
     
