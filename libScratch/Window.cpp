@@ -171,7 +171,19 @@ void start_app()
             
             auto scale = static_cast<float>((actor.scale / 100.0) * costume.imageScale);
             costume.sprite.setScale({scale, scale});
-            costume.sprite.setRotation(degrees(static_cast<float>(actor.direction - 90.0)));
+            switch (actor.rotation_style & 0b00000011)
+            {
+                default:
+                case 0:
+                    costume.sprite.setRotation(degrees(static_cast<float>(actor.direction - 90.0)));
+                    break;
+                case 1:
+                    costume.sprite.setRotation(degrees((actor.direction >= 0 && actor.direction <= 180) ? 0.f : 180.f));
+                    break;
+                case 2:
+                    costume.sprite.setRotation(degrees(0));
+                    break;
+            }
             
             window.draw(costume.sprite);
             shape.setPosition(calculate_position(actor));

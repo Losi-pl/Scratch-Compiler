@@ -119,6 +119,7 @@ internal static class GenScript
                 case Rotate rotate: BuildRotateBlock(target, rotate, methodName); return;
                 case MoveBySteps steps: BuildMoveStepsBlock(target, steps, methodName); return;
                 case PointTowards point: BuildPointTowards(target, point, methodName); return;
+                case SetRotationStyle style: BuildRotationStyle(target, style, methodName); return;
             #endregion
             #region Looks
                 case Say say: BuildSayBlock(target, say, methodName); return;
@@ -409,6 +410,10 @@ internal static class GenScript
         Builder.BuildCall2(Current.Libs.MotionMoveSteps, [_currentScript!.Function.GetParam(0), count.Value]);
         foreach (var @ref in count.toFree)
             Builder.BuildFree(@ref);
+    }
+    private static void BuildRotationStyle(TargetsCode target, SetRotationStyle style, string methodName)
+    {
+        Builder.BuildCall2(Current.Libs.MotionRotationStyle, [_currentScript!.Function.GetParam(0), LLVMValueRef.CreateConst((byte)style.Mode)]);
     }
     #endregion
     

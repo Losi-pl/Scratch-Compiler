@@ -24,8 +24,7 @@ void Actor::set_y(const double y)  // NOLINT(clang-diagnostic-shadow)
     else
         this->y = y;
 }
-
-void __cdecl Actor::set_direction(double dir)
+void Actor::set_direction(double dir)
 {
     // For whatever reason the range of direction in Scratch is <-179;181)
     this->direction = std::fmod(dir + 179, 380) - 179;
@@ -33,7 +32,12 @@ void __cdecl Actor::set_direction(double dir)
         this->direction += 360;
 }
 
-void construct_actor(Actor& actor, char* name, Events* script_events, const double x, const double y, const unsigned int script_count, Actor::CostumesStorage* costumes, unsigned int costume_index, double scale, double direction)
+void __cdecl Actor::set_rotation_style(char style)
+{
+    this->rotation_style = style;
+}
+
+void construct_actor(Actor& actor, char* name, Events* script_events, const double x, const double y, const unsigned int script_count, Actor::CostumesStorage* costumes, unsigned int costume_index, double scale, double direction, char rotation_style)
 {
     actor.name = name;
     actor.x = x;
@@ -45,6 +49,7 @@ void construct_actor(Actor& actor, char* name, Events* script_events, const doub
     actor.costume_index = costume_index;
     actor.scale = scale;
     actor.direction = direction;
+    actor.rotation_style = rotation_style;
 }
 
 Actor::Costume& Actor::CostumesStorage::operator[](unsigned int index) { return *reinterpret_cast<Costume*>(reinterpret_cast<uint8_t*>(this) + sizeof(CostumesStorage) + (sizeof(Costume) * index)); }

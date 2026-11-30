@@ -3,6 +3,8 @@ using Humanizer;
 using LLVMSharp.Interop;
 using ScratchCompiler.Parser;
 using ScratchCompiler.Parser.Entries;
+using ScratchCompiler.Parser.Functions.Motion;
+
 // ReSharper disable UseCollectionExpression
 
 namespace ScratchCompiler.Codegen;
@@ -126,12 +128,13 @@ internal class TargetsCode
             var costumeCount = LLVMValueRef.CreateConst((uint)actor.Costumes.Length);                            // Const: Costume count
             var actorScale = LLVMValueRef.CreateConst(actor.DefaultSize);                                        // Const: Actor size
             var actorRot = LLVMValueRef.CreateConst(actor.DefaultDirection);                                     // Const: Actor rotation
+            var rotStyle = LLVMValueRef.CreateConst((byte)actor.DefaultRotationMode);                            // Const: Actor rotation style
 
             var inst = InstanceData.AsT0;
             var costumes = builder.BuildCall2(Tools.Libs.CreateCostumeStorage, [costumeCount],       // Construct costume storage
                 "costume_storage");                                                                         // ^^^
-            builder.BuildCall2(Tools.Libs.ConstructActor, [inst, Name,                                           // Construct actor's body
-                Events.Struct, posX, posY, scriptCount, costumes, defCostume, actorScale, actorRot]);            // ^^^
+            builder.BuildCall2(Tools.Libs.ConstructActor, [inst, Name, Events.Struct, posX, posY, scriptCount,   // Construct actor's body
+                costumes, defCostume, actorScale, actorRot, rotStyle]);                                          // ^^^
             builder.BuildCall2(Tools.Libs.RegisterActor, [inst]);                                                // Register the actor
             if (Scripts.Length > 0)
             {
